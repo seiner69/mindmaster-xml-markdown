@@ -90,6 +90,23 @@ class ConversionTests(unittest.TestCase):
         self.assertEqual(converter.decode_label('&amp;lt;'), '&lt;')
         self.assertEqual(converter.decode_label('&#133'), '&#133')
 
+    def test_named_entities_require_a_complete_match(self):
+        for literal in ('&copywriter;', '&notebook;', '&timesheet;', '&notit;', '&copy'):
+            with self.subTest(literal=literal):
+                self.assertEqual(converter.decode_label(literal), literal)
+        self.assertEqual(converter.decode_label('&copy;&notin;&NotEqualTilde;'), '©∉≂\u0338')
+        self.assertEqual(converter.decode_label('&amp;copy;'), '&copy;')
+
+    def test_unknown_entity_names_survive_file_round_trip(self):
+        source = self.root / 'outline.md'
+        archive = self.root / 'outline.emmx'
+        returned = self.root / 'returned.md'
+        source.write_text('# A&copywriter; &amp; B\n- &notebook; &notin; C\n', encoding='utf-8')
+        converter.convert(source, archive)
+        converter.convert(archive, returned)
+        actual = converter.read_markdown(returned.read_text(encoding='utf-8'))
+        self.assertEqual(actual[0]['roots'], [node('A&copywriter; & B', [node('&notebook; ∉ C')])])
+
     def test_multiple_pages_and_duplicate_topic_labels(self):
         original = pages([node('same'), node('same')])
         original[0]['name'] = '第一 -- 页'

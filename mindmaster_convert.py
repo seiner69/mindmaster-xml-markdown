@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import html
+from html.entities import html5 as HTML5_ENTITIES
 import json
 import os
 from pathlib import Path, PurePosixPath
@@ -267,7 +268,9 @@ def decode_label(text):
     # represent the actual Unicode code point (e.g. 133 stays U+0085).
     def entity(match):
         if not match[0].startswith('&#'):
-            return html.unescape(match[0])
+            # Keep the semicolon in the lookup key. HTML's legacy prefix
+            # matching would otherwise change literal text such as &copywriter;.
+            return HTML5_ENTITIES.get(match[0][1:], match[0])
         value = match[0][2:-1]
         number = int(value[1:], 16) if value.lower().startswith('x') else int(value)
         if not 0 <= number <= 0x10ffff:
